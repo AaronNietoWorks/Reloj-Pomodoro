@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pomodoro · Aaron</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#111;color:#f5f5f5;display:grid;place-items:center;min-height:100vh;margin:0}
+  .wrap{text-align:center;padding:24px}
+  .mode{letter-spacing:.12em;text-transform:uppercase;color:#aaa;font-size:13px}
+  .time{font-size:84px;font-weight:700;font-variant-numeric:tabular-nums}
+  button{font:inherit;padding:10px 18px;border-radius:999px;border:1px solid #444;background:#1c1c1c;color:#f5f5f5;cursor:pointer;margin:4px}
+  button.primary{background:#e8b34b;color:#111;border-color:#e8b34b;font-weight:600}
+  .count{color:#aaa;margin-top:14px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="mode" id="mode">Enfoque · 25 min</div>
+  <div class="time" id="time">25:00</div>
+  <div>
+    <button class="primary" id="toggle">Empezar</button>
+    <button id="reset">Reiniciar</button>
+    <button id="skip">Saltar</button>
+  </div>
+  <div>
+    <button data-min="25">25 enfoque</button>
+    <button data-min="50">50 enfoque</button>
+    <button data-min="5">5 descanso</button>
+    <button data-min="15">15 descanso</button>
+  </div>
+  <div class="count" id="count">Pomodoros completados: 0</div>
+</div>
+<script>
+const MODES={25:'Enfoque · 25 min',50:'Enfoque · 50 min',5:'Descanso · 5 min',15:'Descanso · 15 min'};
+let durationMin=25, endsAt=null, remainingMs=25*60000, running=false, done=0, timer=null;
+const $=id=>document.getElementById(id);
+const remaining=()=>running?Math.max(0,endsAt-Date.now()):remainingMs;
+const fmt=ms=>{const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function beep(){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();[0,250,500].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.value=.15;o.start(ctx.currentTime+t/1000);o.stop(ctx.currentTime+t/1000+.2)})}catch(e){}}
+function render(){$('time').textContent=fmt(remaining());$('mode').textContent=MODES[durationMin];$('toggle').textContent=running?'Pausar':'Empezar';$('count').textContent='Pomodoros completados: '+done;document.title=fmt(remaining())+' · Pomodoro'}
+function finish(){running=false;endsAt=null;if(durationMin>=25){done++;durationMin=5}else{durationMin=25}remainingMs=durationMin*60000;beep();render()}
+function tick(){if(running&&remaining()<=0){clearInterval(timer);timer=null;finish();return}render()}
+$('toggle').onclick=()=>{if(running){remainingMs=remaining();running=false;endsAt=null}else{endsAt=Date.now()+remainingMs;running=true;timer=setInterval(tick,250)}render()};
+$('reset').onclick=()=>{running=false;endsAt=null;remainingMs=durationMin*60000;render()};
+$('skip').onclick=finish;
+document.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{durationMin=+b.dataset.min;running=false;endsAt=null;remainingMs=durationMin*60000;render()});
+render();
+</script>
+</body>
+</html>
